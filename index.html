@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเช็กอุปกรณ์หัตถการ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Google Fonts: Sarabun & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Sarabun', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @keyframes pulse-border {
+            0%, 100% { border-color: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.25); }
+            50% { border-color: #f87171; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1); }
+        }
+        .low-stock-card {
+            animation: pulse-border 2s infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- หน้าจอเข้าสู่ระบบ (Login Screen) -->
+    <div id="login-screen" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100">
+            <div class="bg-gradient-to-br from-teal-600 to-teal-800 p-8 text-center text-white">
+                <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4 backdrop-blur-md shadow-inner">
+                    <i class="ph ph-first-aid-kit text-4xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight">ระบบเช็กอุปกรณ์หัตถการ</h1>
+                <p class="text-teal-100 text-sm mt-1">กรุณาเข้าสู่ระบบด้วยบัญชีกลางเพื่อใช้งาน</p>
+            </div>
+            <div class="p-6 sm:p-8 space-y-5">
+                <div id="login-error" class="hidden bg-red-50 text-red-700 border border-red-200 px-4 py-3 rounded-xl text-sm flex items-center gap-2">
+                    <i class="ph ph-warning-circle text-lg shrink-0"></i>
+                    <span>Username หรือ Password ไม่ถูกต้อง</span>
+                </div>
+                <div>
+                    <label for="login-username" class="block text-sm font-semibold text-slate-700 mb-1.5">ชื่อผู้ใช้ (Username)</label>
+                    <div class="relative">
+                        <i class="ph ph-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+                        <input id="login-username" type="text" autocomplete="username" placeholder="เช่น nurse"
+                            class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition">
+                    </div>
+                </div>
+                <div>
+                    <label for="login-password" class="block text-sm font-semibold text-slate-700 mb-1.5">รหัสผ่าน (Password)</label>
+                    <div class="relative">
+                        <i class="ph ph-lock-key absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+                        <input id="login-password" type="password" autocomplete="current-password" placeholder="กรอกรหัสผ่าน"
+                            class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition">
+                    </div>
+                </div>
+                <button id="login-submit-btn" type="button"
+                    class="w-full bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white font-semibold py-3.5 rounded-xl shadow-lg shadow-teal-600/20 transition flex items-center justify-center gap-2">
+                    <i class="ph ph-sign-in text-xl"></i>
+                    <span>เข้าสู่ระบบ</span>
+                </button>
+                <p class="text-xs text-center text-slate-400 pt-1">
+                    บัญชีเริ่มต้น: <span class="font-semibold text-slate-600">nurse</span> / รหัสผ่าน: <span class="font-semibold text-slate-600">1234</span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- แถบเมนูด้านบน (Header) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 bg-teal-600 text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm">
+                    <i class="ph ph-stethoscope text-2xl"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-800 truncate">ระบบเช็กอุปกรณ์หัตถการ</h1>
+                    <div class="flex items-center gap-1.5 text-xs text-slate-500">
+                        <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span id="sync-text">กำลังเชื่อมต่อ...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="open-password-modal-btn" type="button" title="เปลี่ยนรหัสผ่านกลาง"
+                    class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm transition flex items-center gap-1.5">
+                    <i class="ph ph-key text-lg"></i>
+                    <span class="hidden sm:inline">รหัสผ่าน</span>
+                </button>
+                <button id="logout-btn" type="button" title="ออกจากระบบ"
+                    class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-medium text-sm transition flex items-center gap-1.5">
+                    <i class="ph ph-sign-out text-lg"></i>
+                    <span class="hidden sm:inline">ออก</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- เนื้อหาหลัก (Main Content) -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- แถบแจ้งเตือนอุปกรณ์ใกล้หมด (Alert Banner) -->
+        <div id="low-stock-banner" class="hidden bg-red-50 border border-red-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 bg-red-100 text-red-600 rounded-xl flex items-center justify-center shrink-0 mt-0.5">
+                    <i class="ph ph-warning text-2xl"></i>
+                </div>
+                <div>
+                    <h2 class="font-bold text-red-800 text-sm sm:text-base">แจ้งเตือน! มีอุปกรณ์เหลือน้อยกว่าจำนวนขั้นต่ำ</h2>
+                    <p id="low-stock-summary" class="text-xs sm:text-sm text-red-700 mt-0.5"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ส่วนเลือกเตียง (Bed Selector) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <i class="ph ph-bed text-teal-600 text-xl"></i>
+                    <h2 class="font-bold text-slate-800">เลือกเตียง / จุดทำหัตถการ</h2>
+                </div>
+                <button id="open-add-bed-btn" type="button"
+                    class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                    <i class="ph ph-plus-circle text-lg"></i>
+                    <span>เพิ่มเตียงใหม่</span>
+                </button>
+            </div>
+            <div id="bed-tabs" class="flex flex-wrap gap-2">
+                <!-- ปุ่มเตียงจะถูกสร้างด้วย JavaScript -->
+            </div>
+        </section>
+
+        <!-- สรุปภาพรวมของเตียงที่เลือก -->
+        <section id="bed-header-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 id="current-bed-name" class="text-xl font-bold text-slate-800">เตียง 1</h3>
+                        <button id="rename-bed-btn" type="button" title="เปลี่ยนชื่อเตียง"
+                            class="p-1.5 text-slate-400 hover:text-teal-600 hover:bg-teal-50 rounded-lg transition">
+                            <i class="ph ph-pencil-simple text-lg"></i>
+                        </button>
+                        <button id="delete-bed-btn" type="button" title="ลบเตียงนี้"
+                            class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                            <i class="ph ph-trash text-lg"></i>
+                        </button>
+                    </div>
+                    <p class="text-sm text-slate-500 mt-1">จัดการยอดอุปกรณ์และบันทึกการใช้งานสำหรับเตียงนี้</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="open-add-item-btn" type="button"
+                        class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                        <i class="ph ph-plus text-lg"></i>
+                        <span>เพิ่มอุปกรณ์</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- การ์ดสถิติย่อ -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                    <p class="text-xs text-slate-500">รายการอุปกรณ์</p>
+                    <p id="stat-total-items" class="text-xl font-bold text-slate-800 mt-0.5">0</p>
+                </div>
+                <div class="bg-teal-50 rounded-xl p-3 border border-teal-100">
+                    <p class="text-xs text-teal-700">ยอดคงเหลือรวม</p>
+                    <p id="stat-total-remaining" class="text-xl font-bold text-teal-800 mt-0.5">0</p>
+                </div>
+                <div class="bg-amber-50 rounded-xl p-3 border border-amber-100">
+                    <p class="text-xs text-amber-700">ใช้ไปแล้วรวม</p>
+                    <p id="stat-total-used" class="text-xl font-bold text-amber-800 mt-0.5">0</p>
+                </div>
+                <div class="bg-red-50 rounded-xl p-3 border border-red-100">
+                    <p class="text-xs text-red-700">ต้องเติมด่วน</p>
+                    <p id="stat-low-count" class="text-xl font-bold text-red-700 mt-0.5">0</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- รายการอุปกรณ์ (Equipment Grid) -->
+        <section>
+            <div id="equipment-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- การ์ดอุปกรณ์จะถูกสร้างด้วย JavaScript -->
+            </div>
+            <div id="empty-state" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
+                <i class="ph ph-package text-5xl text-slate-300 mb-3"></i>
+                <p class="text-slate-600 font-semibold">ยังไม่มีรายการอุปกรณ์ในเตียงนี้</p>
+                <p class="text-slate-400 text-sm mt-1">กดปุ่ม "เพิ่มอุปกรณ์" ด้านบนเพื่อเริ่มต้น</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal: เพิ่ม/แก้ไขเตียง -->
+    <div id="bed-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="bed-modal-title" class="font-bold text-lg text-slate-800">เพิ่มเตียงใหม่</h3>
+                <button type="button" data-close-modal="bed-modal" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label for="bed-name-input" class="block text-sm font-semibold text-slate-700 mb-1.5">ชื่อเตียง / หมายเลขเตียง</label>
+                    <input id="bed-name-input" type="text" placeholder="เช่น เตียง 1, ห้องหัตถการ A"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" data-close-modal="bed-modal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm">ยกเลิก</button>
+                    <button id="save-bed-btn" type="button" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm">บันทึก</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: เพิ่ม/แก้ไขอุปกรณ์ -->
+    <div id="item-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="item-modal-title" class="font-bold text-lg text-slate-800">เพิ่มอุปกรณ์ใหม่</h3>
+                <button type="button" data-close-modal="item-modal" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label for="item-name-input" class="block text-sm font-semibold text-slate-700 mb-1.5">ชื่ออุปกรณ์</label>
+                    <input id="item-name-input" type="text" placeholder="เช่น ถุงมือ Sterile เบอร์ 7"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="item-qty-input" class="block text-sm font-semibold text-slate-700 mb-1.5">ยอดคงเหลือ</label>
+                        <input id="item-qty-input" type="number" min="0" value="10"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="item-min-input" class="block text-sm font-semibold text-slate-700 mb-1.5">ขั้นต่ำที่แจ้งเตือน</label>
+                        <input id="item-min-input" type="number" min="0" value="3"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label for="item-unit-input" class="block text-sm font-semibold text-slate-700 mb-1.5">หน่วยนับ</label>
+                    <input id="item-unit-input" type="text" placeholder="เช่น คู่, ชิ้น, ขวด, ชุด" value="ชิ้น"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" data-close-modal="item-modal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm">ยกเลิก</button>
+                    <button id="save-item-btn" type="button" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm">บันทึก</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: เปลี่ยนรหัสผ่านกลาง -->
+    <div id="password-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-lg text-slate-800">ตั้งค่าบัญชีกลาง</h3>
+                <button type="button" data-close-modal="password-modal" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label for="new-username-input" class="block text-sm font-semibold text-slate-700 mb-1.5">Username ใหม่</label>
+                    <input id="new-username-input" type="text"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                </div>
+                <div>
+                    <label for="new-password-input" class="block text-sm font-semibold text-slate-700 mb-1.5">Password ใหม่</label>
+                    <input id="new-password-input" type="text"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" data-close-modal="password-modal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm">ยกเลิก</button>
+                    <button id="save-password-btn" type="button" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm">บันทึกรหัสผ่าน</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- กล่องยืนยันการลบ (Custom Confirm Modal) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 text-center space-y-4">
+            <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
+                <i class="ph ph-trash text-2xl"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-lg text-slate-800">ยืนยันการลบข้อมูล</h3>
+                <p id="confirm-message" class="text-sm text-slate-500 mt-1">คุณต้องการลบรายการนี้ใช่หรือไม่?</p>
+            </div>
+            <div class="flex gap-2 justify-center pt-1">
+                <button type="button" data-close-modal="confirm-modal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm flex-1">ยกเลิก</button>
+                <button id="confirm-action-btn" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm flex-1">ลบข้อมูล</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast แจ้งเตือนมุมขวาล่าง -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- JavaScript + Firebase Firestore -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // สถานะเริ่มต้นของแอปพลิเคชัน
+        let appCredentials = { username: 'nurse', password: '1234' };
+        let beds = [
+            {
+                id: 'bed-1',
+                name: 'เตียง 1',
+                items: [
+                    { id: 'item-1', name: 'ถุงมือ Sterile เบอร์ 7', qty: 10, used: 0, minQty: 3, unit: 'คู่' },
+                    { id: 'item-2', name: 'ผ้าก๊อซ Sterile', qty: 8, used: 2, minQty: 5, unit: 'ห่อ' },
+                    { id: 'item-3', name: 'เข็มฉีดยา เบอร์ 21', qty: 4, used: 1, minQty: 5, unit: 'อัน' }
+                ]
+            },
+            {
+                id: 'bed-2',
+                name: 'เตียง 2',
+                items: [
+                    { id: 'item-4', name: 'สำลีแอลกอฮอล์', qty: 20, used: 3, minQty: 5, unit: 'ก้อน' },
+                    { id: 'item-5', name: 'ไซริงค์ 10 ml', qty: 6, used: 0, minQty: 3, unit: 'อัน' }
+                ]
+            }
+        ];
+
+        let activeBedId = beds[0].id;
+        let editingBedId = null;
+        let editingItemId = null;
+        let pendingConfirmCallback = null;
+
+        // ตัวแปร Firebase
+        let db = null;
+        let auth = null;
+        let user = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        // อัปเดตสถานะการเชื่อมต่อบน Header
+        function setSyncStatus(status, text) {
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-text');
+            if (!dot || !label) return;
+            dot.className = 'w-2 h-2 rounded-full ' + (
+                status === 'online' ? 'bg-emerald-500' :
+                status === 'error' ? 'bg-red-500' : 'bg-amber-400'
+            );
+            label.textContent = text;
+        }
+
+        // แสดง Toast แจ้งเตือน
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const icons = {
+                success: 'ph-check-circle',
+                error: 'ph-warning-circle',
+                warning: 'ph-warning',
+                info: 'ph-info'
+            };
+            toast.className = `pointer-events-auto ${styles[type] || styles.info} px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium transition-all duration-300`;
+            toast.innerHTML = `<i class="ph ${icons[type] || icons.info} text-lg shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ฟังก์ชันบันทึกข้อมูลขึ้น Cloud (Firestore)
+        async function saveDataToCloud() {
+            if (!db || !user) return;
+            try {
+                const stateRef = doc(db, 'artifacts', appId, 'public', 'data', 'medical_inventory', 'main_state');
+                await setDoc(stateRef, {
+                    beds: beds,
+                    credentials: appCredentials,
+                    updatedAt: Date.now()
+                });
+            } catch (err) {
+                console.error('Save error:', err);
+                showToast('ไม่สามารถบันทึกข้อมูลขึ้นคลาวด์ได้', 'error');
+            }
+        }
+
+        // เชื่อมต่อ Firebase
+        async function initFirebase() {
+            if (typeof __firebase_config === 'undefined') {
+                setSyncStatus('error', 'โหมดออฟไลน์ (ไม่พบการตั้งค่าคลาวด์)');
+                renderAll();
+                return;
+            }
+            try {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    user = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    user = cred.user;
+                }
+
+                if (!user) return;
+
+                const stateRef = doc(db, 'artifacts', appId, 'public', 'data', 'medical_inventory', 'main_state');
+                onSnapshot(stateRef, (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (Array.isArray(data.beds)) {
+                            beds = data.beds;
+                            if (!beds.some(b => b.id === activeBedId)) {
+                                activeBedId = beds.length > 0 ? beds[0].id : null;
+                            }
+                        }
+                        if (data.credentials && data.credentials.username && data.credentials.password) {
+                            appCredentials = data.credentials;
+                        }
+                    } else {
+                        saveDataToCloud();
+                    }
+                    setSyncStatus('online', 'ซิงก์ข้อมูลเรียลไทม์');
+                    renderAll();
+                }, (error) => {
+                    console.error('Snapshot error:', error);
+                    setSyncStatus('error', 'เชื่อมต่อคลาวด์ขัดข้อง');
+                });
+            } catch (err) {
+                console.error('Firebase init error:', err);
+                setSyncStatus('error', 'เชื่อมต่อคลาวด์ไม่ได้');
+                renderAll();
+            }
+        }
+
+        // --- ระบบเข้าสู่ระบบ ---
+        function performLogin() {
+            const usernameEl = document.getElementById('login-username');
+            const passwordEl = document.getElementById('login-password');
+            const errorEl = document.getElementById('login-error');
+
+            const u = usernameEl.value.trim();
+            const p = passwordEl.value;
+
+            if (u === appCredentials.username && p === appCredentials.password) {
+                errorEl.classList.add('hidden');
+                document.getElementById('login-screen').classList.add('hidden');
+                showToast('เข้าสู่ระบบสำเร็จ', 'success');
+            } else {
+                errorEl.classList.remove('hidden');
+            }
+        }
+
+        function performLogout() {
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-error').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            showToast('ออกจากระบบแล้ว', 'info');
+        }
+
+        // --- การแสดงผล (Render) ---
+        function renderAll() {
+            renderBedTabs();
+            renderLowStockBanner();
+            renderActiveBed();
+        }
+
+        function renderBedTabs() {
+            const container = document.getElementById('bed-tabs');
+            container.innerHTML = '';
+
+            if (beds.length === 0) {
+                container.innerHTML = '<p class="text-sm text-slate-400">ยังไม่มีเตียง กรุณากดเพิ่มเตียงใหม่</p>';
+                return;
+            }
+
+            beds.forEach(bed => {
+                const lowCount = (bed.items || []).filter(item => item.qty < item.minQty).length;
+                const isActive = bed.id === activeBedId;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 border ${
+                    isActive
+                        ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`;
+                btn.innerHTML = `
+                    <span>${escapeHtml(bed.name)}</span>
+                    ${lowCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold ${isActive ? 'bg-red-500 text-white' : 'bg-red-100 text-red-700'}">${lowCount}</span>` : ''}
+                `;
+                btn.addEventListener('click', () => {
+                    activeBedId = bed.id;
+                    renderAll();
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        function renderLowStockBanner() {
+            const banner = document.getElementById('low-stock-banner');
+            const summary = document.getElementById('low-stock-summary');
+            const alerts = [];
+
+            beds.forEach(bed => {
+                (bed.items || []).forEach(item => {
+                    if (item.qty < item.minQty) {
+                        alerts.push(`${bed.name}: ${item.name} (เหลือ ${item.qty}/${item.minQty} ${item.unit})`);
+                    }
+                });
+            });
+
+            if (alerts.length > 0) {
+                banner.classList.remove('hidden');
+                summary.textContent = alerts.slice(0, 4).join(' • ') + (alerts.length > 4 ? ` และอีก ${alerts.length - 4} รายการ` : '');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function renderActiveBed() {
+            const headerCard = document.getElementById('bed-header-card');
+            const grid = document.getElementById('equipment-grid');
+            const emptyState = document.getElementById('empty-state');
+
+            const bed = beds.find(b => b.id === activeBedId);
+            if (!bed) {
+                headerCard.classList.add('hidden');
+                grid.innerHTML = '';
+                emptyState.classList.add('hidden');
+                return;
+            }
+
+            headerCard.classList.remove('hidden');
+            document.getElementById('current-bed-name').textContent = bed.name;
+
+            const items = bed.items || [];
+            const totalRemaining = items.reduce((sum, i) => sum + Number(i.qty || 0), 0);
+            const totalUsed = items.reduce((sum, i) => sum + Number(i.used || 0), 0);
+            const lowCount = items.filter(i => i.qty < i.minQty).length;
+
+            document.getElementById('stat-total-items').textContent = items.length;
+            document.getElementById('stat-total-remaining').textContent = totalRemaining;
+            document.getElementById('stat-total-used').textContent = totalUsed;
+            document.getElementById('stat-low-count').textContent = lowCount;
+
+            grid.innerHTML = '';
+            if (items.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            items.forEach(item => {
+                const isLow = item.qty < item.minQty;
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-5 border-2 transition flex flex-col justify-between gap-4 shadow-sm ${
+                    isLow
+                        ? 'bg-red-50/70 border-red-400 low-stock-card'
+                        : 'bg-white border-slate-200 hover:border-teal-300'
+                }`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <h4 class="font-bold text-slate-800 text-base leading-snug">${escapeHtml(item.name)}</h4>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" data-action="edit" class="p-1.5 text-slate-400 hover:text-teal-600 hover:bg-white rounded-lg transition" title="แก้ไขอุปกรณ์">
+                                    <i class="ph ph-pencil-simple text-lg"></i>
+                                </button>
+                                <button type="button" data-action="delete" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-white rounded-lg transition" title="ลบอุปกรณ์">
+                                    <i class="ph ph-trash text-lg"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        ${isLow ? `
+                            <div class="mt-2 inline-flex items-center gap-1.5 bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-full">
+                                <i class="ph ph-warning"></i>
+                                <span>ต่ำกว่าขั้นต่ำ (ต้องการ ${item.minQty} ${escapeHtml(item.unit)})</span>
+                            </div>
+                        ` : `
+                            <div class="mt-2 inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 text-xs font-semibold px-2.5 py-1 rounded-full">
+                                <i class="ph ph-check-circle"></i>
+                                <span>ปกติ (ขั้นต่ำ ${item.minQty} ${escapeHtml(item.unit)})</span>
+                            </div>
+                        `}
+
+                        <div class="grid grid-cols-2 gap-3 mt-4">
+                            <div class="bg-white rounded-xl p-3 border border-slate-200/80 text-center">
+                                <p class="text-xs text-slate-500">คงเหลือ</p>
+                                <p class="text-2xl font-bold mt-0.5 ${isLow ? 'text-red-600' : 'text-teal-700'}">${item.qty}</p>
+                                <p class="text-[11px] text-slate-400">${escapeHtml(item.unit)}</p>
+                            </div>
+                            <div class="bg-white rounded-xl p-3 border border-slate-200/80 text-center">
+                                <p class="text-xs text-slate-500">ใช้ไปแล้ว</p>
+                                <p class="text-2xl font-bold mt-0.5 text-amber-600">${item.used || 0}</p>
+                                <p class="text-[11px] text-slate-400">${escapeHtml(item.unit)}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-1">
+                        <button type="button" data-action="use"
+                            class="flex-1 bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white font-semibold py-2.5 px-3 rounded-xl text-sm transition flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-40"
+                            ${item.qty <= 0 ? 'disabled' : ''}>
+                            <i class="ph ph-minus-circle text-lg"></i>
+                            <span>ใช้แล้ว (-1)</span>
+                        </button>
+                        <button type="button" data-action="restock"
+                            class="flex-1 bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white font-semibold py-2.5 px-3 rounded-xl text-sm transition flex items-center justify-center gap-1.5 shadow-sm">
+                            <i class="ph ph-plus-circle text-lg"></i>
+                            <span>เติมของ (+1)</span>
+                        </button>
+                    </div>
+                `;
+
+                card.querySelector('[data-action="use"]').addEventListener('click', () => {
+                    if (item.qty <= 0) return;
+                    item.qty -= 1;
+                    item.used = (item.used || 0) + 1;
+                    if (item.qty < item.minQty) {
+                        showToast(`แจ้งเตือน: ${item.name} เหลือน้อยกว่าขั้นต่ำ (${item.qty}/${item.minQty})`, 'warning');
+                    }
+                    renderAll();
+                    saveDataToCloud();
+                });
+
+                card.querySelector('[data-action="restock"]').addEventListener('click', () => {
+                    item.qty += 1;
+                    renderAll();
+                    saveDataToCloud();
+                });
+
+                card.querySelector('[data-action="edit"]').addEventListener('click', () => {
+                    openItemModal(item);
+                });
+
+                card.querySelector('[data-action="delete"]').addEventListener('click', () => {
+                    openConfirmModal(`ต้องการลบ "${item.name}" ออกจาก${bed.name}ใช่หรือไม่?`, () => {
+                        bed.items = bed.items.filter(i => i.id !== item.id);
+                        showToast('ลบอุปกรณ์เรียบร้อยแล้ว', 'info');
+                        renderAll();
+                        saveDataToCloud();
+                    });
+                });
+
+                grid.appendChild(card);
+            });
+        }
+
+        // --- จัดการ Modals ---
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function openBedModal(bed = null) {
+            editingBedId = bed ? bed.id : null;
+            document.getElementById('bed-modal-title').textContent = bed ? 'เปลี่ยนชื่อเตียง' : 'เพิ่มเตียงใหม่';
+            document.getElementById('bed-name-input').value = bed ? bed.name : '';
+            openModal('bed-modal');
+            setTimeout(() => document.getElementById('bed-name-input').focus(), 50);
+        }
+
+        function openItemModal(item = null) {
+            editingItemId = item ? item.id : null;
+            document.getElementById('item-modal-title').textContent = item ? 'แก้ไขข้อมูลอุปกรณ์' : 'เพิ่มอุปกรณ์ใหม่';
+            document.getElementById('item-name-input').value = item ? item.name : '';
+            document.getElementById('item-qty-input').value = item ? item.qty : 10;
+            document.getElementById('item-min-input').value = item ? item.minQty : 3;
+            document.getElementById('item-unit-input').value = item ? item.unit : 'ชิ้น';
+            openModal('item-modal');
+            setTimeout(() => document.getElementById('item-name-input').focus(), 50);
+        }
+
+        function openConfirmModal(message, onConfirm) {
+            document.getElementById('confirm-message').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            openModal('confirm-modal');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // --- ผูก Event Listeners ทั้งหมด ---
+        document.getElementById('login-submit-btn').addEventListener('click', performLogin);
+        document.getElementById('login-password').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') performLogin();
+        });
+        document.getElementById('login-username').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') document.getElementById('login-password').focus();
+        });
+        document.getElementById('logout-btn').addEventListener('click', performLogout);
+
+        // ปุ่มปิด Modal
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+            btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+        });
+
+        // เพิ่ม/แก้ไข/ลบ เตียง
+        document.getElementById('open-add-bed-btn').addEventListener('click', () => openBedModal(null));
+        document.getElementById('rename-bed-btn').addEventListener('click', () => {
+            const bed = beds.find(b => b.id === activeBedId);
+            if (bed) openBedModal(bed);
+        });
+        document.getElementById('delete-bed-btn').addEventListener('click', () => {
+            const bed = beds.find(b => b.id === activeBedId);
+            if (!bed) return;
+            openConfirmModal(`ต้องการลบ "${bed.name}" และอุปกรณ์ทั้งหมดในเตียงนี้ใช่หรือไม่?`, () => {
+                beds = beds.filter(b => b.id !== bed.id);
+                activeBedId = beds.length > 0 ? beds[0].id : null;
+                showToast('ลบเตียงเรียบร้อยแล้ว', 'info');
+                renderAll();
+                saveDataToCloud();
+            });
+        });
+        document.getElementById('save-bed-btn').addEventListener('click', () => {
+            const name = document.getElementById('bed-name-input').value.trim();
+            if (!name) {
+                showToast('กรุณากรอกชื่อเตียง', 'warning');
+                return;
+            }
+            if (editingBedId) {
+                const bed = beds.find(b => b.id === editingBedId);
+                if (bed) bed.name = name;
+                showToast('เปลี่ยนชื่อเตียงแล้ว', 'success');
+            } else {
+                const newBed = { id: 'bed-' + Date.now(), name, items: [] };
+                beds.push(newBed);
+                activeBedId = newBed.id;
+                showToast('เพิ่มเตียงใหม่แล้ว', 'success');
+            }
+            closeModal('bed-modal');
+            renderAll();
+            saveDataToCloud();
+        });
+
+        // เพิ่ม/แก้ไข อุปกรณ์
+        document.getElementById('open-add-item-btn').addEventListener('click', () => openItemModal(null));
+        document.getElementById('save-item-btn').addEventListener('click', () => {
+            const bed = beds.find(b => b.id === activeBedId);
+            if (!bed) return;
+            const name = document.getElementById('item-name-input').value.trim();
+            const qty = Math.max(0, parseInt(document.getElementById('item-qty-input').value, 10) || 0);
+            const minQty = Math.max(0, parseInt(document.getElementById('item-min-input').value, 10) || 0);
+            const unit = document.getElementById('item-unit-input').value.trim() || 'ชิ้น';
+
+            if (!name) {
+                showToast('กรุณากรอกชื่ออุปกรณ์', 'warning');
+                return;
+            }
+            if (!bed.items) bed.items = [];
+
+            if (editingItemId) {
+                const item = bed.items.find(i => i.id === editingItemId);
+                if (item) {
+                    item.name = name;
+                    item.qty = qty;
+                    item.minQty = minQty;
+                    item.unit = unit;
+                }
+                showToast('อัปเดตข้อมูลอุปกรณ์แล้ว', 'success');
+            } else {
+                bed.items.push({
+                    id: 'item-' + Date.now(),
+                    name,
+                    qty,
+                    used: 0,
+                    minQty,
+                    unit
+                });
+                showToast('เพิ่มอุปกรณ์ใหม่แล้ว', 'success');
+            }
+            closeModal('item-modal');
+            renderAll();
+            saveDataToCloud();
+        });
+
+        // เปลี่ยนรหัสผ่านกลาง
+        document.getElementById('open-password-modal-btn').addEventListener('click', () => {
+            document.getElementById('new-username-input').value = appCredentials.username;
+            document.getElementById('new-password-input').value = appCredentials.password;
+            openModal('password-modal');
+        });
+        document.getElementById('save-password-btn').addEventListener('click', () => {
+            const u = document.getElementById('new-username-input').value.trim();
+            const p = document.getElementById('new-password-input').value;
+            if (!u || !p) {
+                showToast('กรุณากรอกทั้ง Username และ Password', 'warning');
+                return;
+            }
+            appCredentials = { username: u, password: p };
+            closeModal('password-modal');
+            showToast('เปลี่ยนรหัสผ่านกลางเรียบร้อยแล้ว', 'success');
+            saveDataToCloud();
+        });
+
+        // ยืนยันการลบ
+        document.getElementById('confirm-action-btn').addEventListener('click', () => {
+            if (typeof pendingConfirmCallback === 'function') {
+                pendingConfirmCallback();
+                pendingConfirmCallback = null;
+            }
+            closeModal('confirm-modal');
+        });
+
+        // เริ่มต้นทำงานทันที
+        renderAll();
+        initFirebase();
+    </script>
+</body>
+</html>
